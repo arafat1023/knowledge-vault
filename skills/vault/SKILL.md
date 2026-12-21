@@ -1,6 +1,6 @@
 ---
 name: vault
-description: Per-project knowledge vault of markdown notes that every session, branch and worktree shares, so a coding agent remembers what was discussed, decided and left open. Use when the user says "vault", "vault init", "update the vault", "save this to the vault", "backfill the vault", or "tidy the vault"; when a project has a vault (its CLAUDE.local.md, CLAUDE.md or AGENTS.md points to a vault INDEX.md) and a decision is made, a reply or draft is sent, something is deployed, or a new fact or open item comes up; or when answering a question about past work in such a project.
+description: Per-project knowledge vault of markdown notes that every session, branch and worktree shares, so a coding agent remembers what was discussed, decided and left open. Use when the user says "vault", "vault init", "update the vault", "save this to the vault", "backfill the vault", or "tidy the vault"; when a project has a vault (an instruction file such as CLAUDE.local.md, CLAUDE.md, AGENTS.md or GEMINI.md points to a vault INDEX.md) and a decision is made, a reply or draft is sent, something is deployed, or a new fact or open item comes up; or when answering a question about past work in such a project.
 ---
 
 # Knowledge vault
@@ -8,8 +8,11 @@ description: Per-project knowledge vault of markdown notes that every session, b
 A folder of markdown notes about one project: its state, decisions, people and open items.
 - Only a short `INDEX.md` is loaded into each session. Everything else is read on demand.
 - The agent keeps it up to date as it works, so the next session can start cold and continue.
-- It works with any agent that reads `SKILL.md` skills (Claude Code, Codex and others). Claude Code loads the index through
-  an `@` import; agents without imports (Codex) are told in `AGENTS.md` to read the index at the start of each session.
+- It works with any coding agent. Agents that read `SKILL.md` skills (Claude Code, Codex, Gemini CLI, GitHub Copilot,
+  Cursor and others) get these instructions as a skill. Each project's instruction file points the agent at the vault:
+  Claude Code imports the index with `@`; every other agent is told to read it at the start of each session, through
+  `AGENTS.md`, `GEMINI.md` or any other file the tool reads. An agent without skills follows the copy of the rules in
+  the vault's own `README.md`.
 
 ## Where the vault lives (modes)
 
@@ -22,10 +25,19 @@ The mode is chosen at init and written on the second line of `INDEX.md` (`Mode: 
 | `in-repo` | `<repo>/.vault/`, listed in `.git/info/exclude` | No; the vault is its own git repo | Same as external, but kept inside the project folder |
 | `in-repo-shared` | `<repo>/.vault/`, tracked | Yes; committed with the code | The team should share the notes. They then follow branches, like code |
 
-The pointer that loads the index:
-- `external` and `in-repo`: `CLAUDE.local.md` (Claude Code) and, when it isn't tracked, `AGENTS.md` (Codex). Both are added
-  to `.git/info/exclude`, which keeps them out of git without touching `.gitignore`.
-- `in-repo-shared`: `CLAUDE.md` and `AGENTS.md`, committed, so every teammate's agent loads the vault.
+The pointer files that load the index:
+
+| Agent | File | How |
+|---|---|---|
+| Claude Code | `CLAUDE.local.md`; `CLAUDE.md` when shared | `@<vault>/INDEX.md` import |
+| Codex, Cursor, GitHub Copilot, Windsurf, Zed, OpenCode, Amp and others | `AGENTS.md` | "read INDEX.md at the start" |
+| Gemini CLI | `GEMINI.md` | the same |
+| Any other tool | any file it reads (`--also`), such as `.windsurfrules`, `.github/copilot-instructions.md` or Aider's `CONVENTIONS.md` | the same |
+
+- `external` and `in-repo`: the pointer files are added to `.git/info/exclude`, which keeps them out of git without
+  touching `.gitignore`. A pointer file that is already tracked is left alone, and init prints the lines to put in the
+  agent's personal instructions file instead.
+- `in-repo-shared`: the pointer files are committed, so every teammate's agent loads the vault.
 
 ## Layout
 
@@ -42,16 +54,21 @@ log/YYYY-MM.md    a few lines per session: done, pending, pointer to the topic f
 
 ## Commands
 
-Claude Code calls these `/vault …`; in Codex, mention the skill (`$vault init`). The scripts are in this skill's
-`scripts/` folder.
+Claude Code calls these `/vault …`; in Codex, mention the skill (`$vault init`); other agents pick the skill up when
+the user says "vault init" or similar. The scripts are in this skill's `scripts/` folder.
 
 ### `vault init`
-Ask which mode the user wants if they haven't said (default `external`), and which agents they use if it isn't clear.
-Then run:
+Ask which mode the user wants if they haven't said (default `external`), and which coding tools they use if it isn't
+clear. Then run:
 
 ```
-scripts/init.sh <repo-root> [--mode external|in-repo|in-repo-shared] [--path <vault-path>] [--agents claude,codex]
+scripts/init.sh <repo-root> [--mode external|in-repo|in-repo-shared] [--path <vault-path>]
+                [--agents claude,agents,gemini] [--also <instruction-file>]...
 ```
+
+`--agents` defaults to `claude,agents` plus `gemini` when Gemini CLI is installed. Tool names that read `AGENTS.md`
+(`codex`, `cursor`, `copilot`, `windsurf`, `zed`, `opencode`, `amp`) count as `agents`. For a tool that reads some other
+file, pass that file with `--also`.
 
 It is safe to re-run. It creates the layout and templates, writes the pointer files for the chosen agents, keeps local
 pointers out of git, and runs `git init` in the vault for the two private modes (no commit). In `in-repo-shared` mode it
@@ -59,8 +76,8 @@ also marks `log/*.md` and `decisions.md` as `merge=union` in `.gitattributes`, s
 cleanly.
 
 It links every existing worktree. A worktree created later needs init run again with the same options.
-If `AGENTS.md` is already tracked in a private mode, the script leaves it alone and prints the lines to add by hand
-(for example to `~/.codex/AGENTS.md`); tell the user.
+If a pointer file is already tracked in a private mode, the script leaves it alone and prints the lines to add by hand
+(for example to `~/.codex/AGENTS.md` or `~/.gemini/GEMINI.md`); tell the user.
 
 Then ask whether to backfill from past sessions.
 
@@ -83,7 +100,9 @@ Rebuild the notes from past agent sessions of this project:
    - Claude Code: `python3 scripts/extract_sessions.py claude ~/.claude/projects/<repo path with / replaced by -> --since YYYY-MM-DD --out <scratch>`
    - Codex: `python3 scripts/extract_sessions.py codex ~/.codex/sessions --cwd <repo-root> --since YYYY-MM-DD --out <scratch>`
 
-   Each writes one text file per session, containing the user messages, the substantive answers and any compaction
+   - Other tools: ask the user to export the conversations as text or markdown, then read those files.
+
+   The script writes one text file per session, containing the user messages, the substantive answers and any compaction
    summaries.
 2. Read the small files yourself. Hand very large ones to a subagent if you have one, asking only for facts *missing*
    from the existing topic files. Tell it never to copy secrets.

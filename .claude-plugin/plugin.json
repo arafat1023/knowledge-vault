@@ -1,10 +1,24 @@
 {
   "name": "knowledge-vault",
   "description": "Per-project knowledge vault: markdown notes on decisions, state and open items that every session, branch and worktree shares.",
-  "version": "1.0.0",
-  "author": { "name": "arafat1023", "url": "https://github.com/arafat1023" },
+  "version": "1.1.0",
+  "author": {
+    "name": "arafat1023",
+    "url": "https://github.com/arafat1023"
+  },
   "homepage": "https://github.com/arafat1023/knowledge-vault",
   "repository": "https://github.com/arafat1023/knowledge-vault",
   "license": "MIT",
-  "keywords": ["memory", "notes", "knowledge", "context", "skill"]
+  "keywords": [
+    "agents-md",
+    "codex",
+    "context",
+    "copilot",
+    "cursor",
+    "gemini",
+    "knowledge",
+    "memory",
+    "notes",
+    "skill"
+  ]
 }
