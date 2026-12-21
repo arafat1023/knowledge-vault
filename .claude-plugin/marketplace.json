@@ -1,0 +1,15 @@
+{
+  "name": "knowledge-vault",
+  "description": "A per-project knowledge vault skill for coding agents.",
+  "owner": {
+    "name": "arafat1023",
+    "url": "https://github.com/arafat1023"
+  },
+  "plugins": [
+    {
+      "name": "knowledge-vault",
+      "source": "./",
+      "description": "Per-project knowledge vault: markdown notes on decisions, state and open items that every session, branch and worktree shares."
+    }
+  ]
+}
