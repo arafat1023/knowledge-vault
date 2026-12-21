@@ -7,6 +7,46 @@ the notes up to date as it works. The next session, or the next worktree or bran
 It is a skill in the open [Agent Skills](https://agentskills.io) format (`SKILL.md`), so it works with
 **Claude Code**, **Codex**, and other agents that read skills.
 
+## Quick start
+
+```bash
+git clone https://github.com/arafat1023/knowledge-vault.git ~/knowledge-vault
+~/knowledge-vault/install.sh      # adds the skill to Claude Code and/or Codex, whichever you have
+```
+
+Then open your project in the agent and say **`vault init`** (Claude Code: `/vault init`, Codex: `$vault init`).
+It asks where the vault should live, creates it, and from then on loads it in every session of that project.
+
+Requirements: `git`, `bash` and Python 3 (no packages). macOS and Linux work as is; on Windows, use WSL or Git Bash.
+
+## What it looks like
+
+The index that every session loads:
+
+```markdown
+# shop-api vault: index
+Mode: external (outside the repo, same for every branch). Vault: `~/code/shop-api-vault/`. Rules: `README.md`.
+
+| Topic | Status (2026-03-14) | File |
+|---|---|---|
+| Stripe webhooks retry storm | Fix deployed to staging 13 Mar; prod deploy waits for Sam's OK | `topics/payments/webhook-retries.md` |
+| Postgres 16 upgrade | Dormant: blocked on the hosting plan, revisit in April | `topics/infra/pg16-upgrade.md` |
+| Search relevance (customer complaints) | Open: 3 cases reproduced, cause not found | `topics/search/relevance.md` |
+```
+
+A decision, in `decisions.md`:
+
+```markdown
+| 2026-03-13 | Retry webhooks with exponential backoff, max 5 tries; no dead-letter queue yet | A queue is a new service to run; 5 tries covers every failure seen in the last 30 days | `topics/payments/webhook-retries.md` |
+```
+
+A session's entry, in `log/2026-03.md`:
+
+```markdown
+## 2026-03-13
+- Webhook retries: backoff added (`a1b2c3d`), deployed to staging; prod waits for Sam → `topics/payments/webhook-retries.md`
+```
+
 ## Why
 
 Agent sessions forget. Long conversations get compacted, a new branch starts a fresh session, and the decision you
@@ -111,6 +151,17 @@ log/YYYY-MM.md     a few lines per session
 | `extract_sessions.py claude\|codex …` | Turns past session transcripts into plain text for `backfill` |
 
 They need only `bash`, `git` and Python 3, with no packages to install.
+
+## Uninstall
+
+Your notes are never deleted by any of these steps; the vault folder stays until you remove it yourself.
+
+1. **The skill:** `rm ~/.claude/skills/vault ~/.codex/skills/vault` removes the symlinks `install.sh` made (use `rm -r`
+   if you installed with `--copy`). For the plugin, run `/plugin uninstall knowledge-vault@knowledge-vault` in Claude Code.
+2. **A project's link to its vault:** delete the block that starts with `<!-- knowledge-vault -->` from
+   `CLAUDE.local.md` / `AGENTS.md` (private modes) or `CLAUDE.md` / `AGENTS.md` (shared mode).
+3. **Git settings it added:** in a private mode, the lines `CLAUDE.local.md`, `AGENTS.md` and `/.vault/` in
+   `.git/info/exclude`; in shared mode, the two `merge=union` lines in `.gitattributes`.
 
 ## License
 
